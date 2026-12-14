@@ -30,8 +30,17 @@ def preparar(ruta):
 
 
 def main():
-  # uso: python prueba.py <foto o carpeta con fotos>
-  ruta = sys.argv[1] if len(sys.argv) > 1 else 'dataset-face-lab/Miranda/rostro_0.jpg'
+  # Foto a probar: deja UNA linea sin comentar (quita el # de la que quieras)
+  ruta = 'dataset-face-lab/Alessandro/rostro_0.jpg'
+  #ruta = 'dataset-face-lab/Marely/rostro_0.jpg'
+  #ruta = 'dataset-face-lab/Mauricio/rostro_0.jpg'
+  #ruta = 'dataset-face-lab/Miranda/rostro_0.jpg'
+  #ruta = 'dataset-face-lab/Roberto/rostro_100.jpg'
+  #ruta = os.path.expanduser('~/Descargas/fotos')        # carpeta completa
+
+  # tambien se puede pasar en la terminal: python prueba.py <foto o carpeta>
+  if len(sys.argv) > 1:
+    ruta = sys.argv[1]
   if not os.path.exists(ruta):
     print(f'No existe: {ruta}')
     print('Crea la carpeta, pon ahi las fotos y vuelve a correr:  python prueba.py <carpeta o foto>')
