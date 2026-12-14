@@ -57,7 +57,31 @@ python PruebaModelo.py
 
 Abre la camara y escribe el nombre sobre cada cara. `Esc` para salir.
 
-## 4. Servir el modelo (TensorFlow Serving + pagina web)
+## 4a. Servir el modelo como en la presentacion del profe
+
+TensorFlow Serving puro, con `docker commit` (presentacion "Intro Deep
+Learning", diapositiva *pull serving*). Si `mifacelab` esta prendido,
+apagalo primero porque usa el mismo puerto: `docker stop mifacelab`.
+
+```bash
+docker pull tensorflow/serving
+docker run -d --name serving_base tensorflow/serving
+docker cp faces-model serving_base:/models/faces-model
+docker commit --change "ENV MODEL_NAME faces-model" serving_base mirandarcruz/tensorflow-faces-model
+docker rm -f serving_base
+docker run -d --name my_serving_base -p 8501:8501 mirandarcruz/tensorflow-faces-model
+```
+
+Comprobar (tambien sirve en Postman con GET):
+
+```bash
+curl http://localhost:8501/v1/models/faces-model
+```
+
+Debe decir `"state": "AVAILABLE"`. Luego usa el cliente del paso 5.
+Para apagarlo: `docker rm -f my_serving_base`.
+
+## 4b. Servir el modelo con la pagina web (version del proyecto / Render)
 
 ```bash
 docker build -t mifacelab:local .
@@ -86,7 +110,9 @@ Contra el servidor publico en Render:
 python faces_client.py ruta/a/foto.jpg https://mifacelab.onrender.com/v1/models/faces-model:predict
 ```
 
-Acepta fotos completas de celular: el servidor detecta y recorta la cara.
+Acepta fotos completas de celular: el cliente detecta y recorta la cara igual
+que `AlmacenarRostros.py` y manda el formato estandar `{"instances": ...}`,
+asi que funciona con el servidor del paso 4a, el 4b y Render.
 Si no encuentra cara, lo dice.
 
 ## 6. Publicar cambios
