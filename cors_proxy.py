@@ -53,9 +53,17 @@ def face_from_jpeg(b64):
         faces = face_cascade.detectMultiScale(gray, scaleFactor=sf, minNeighbors=mn, minSize=(min_side, min_side))
         if len(faces):
             break
+    lado = min(gray.shape)
     if len(faces) == 0:
-        return None
+        if lado > 250:
+            return None
+        # Imagen chica sin cara detectable: se asume que ya es un recorte.
+        faces = [(0, 0, gray.shape[1], gray.shape[0])]
     x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
+    if w >= 0.6 * lado:
+        # La cara ya ocupa casi toda la imagen (foto ya recortada, como las
+        # del dataset): se usa completa, recortarla otra vez la deforma.
+        x, y, w, h = 0, 0, gray.shape[1], gray.shape[0]
     rostro = cv2.resize(frame[y:y + h, x:x + w], (150, 150), interpolation=cv2.INTER_CUBIC)
     rostro = cv2.cvtColor(rostro, cv2.COLOR_BGR2GRAY)
     return (rostro.astype(np.float32) / 255.0).reshape(150, 150, 1).tolist()

@@ -1,14 +1,18 @@
 import cv2
 import os
+import sys
 import time
 
-listaPersonas = ['Miranda']
+# Uso: python AlmacenarRostros.py Nombre
+listaPersonas = [sys.argv[1]] if len(sys.argv) > 1 else ['Miranda']
 dataPath = f'{os.getcwd()}/dataset-face-lab'
 
 for nombrePersona in listaPersonas:
     rostrosPath = dataPath + '/' + nombrePersona
 
-    if not os.path.exists(rostrosPath):
+    if os.path.exists(rostrosPath):
+        print(f'La carpeta {rostrosPath} ya existe; borrala o usa otro nombre para volver a capturar.')
+    else:
         os.makedirs(rostrosPath)
 
         for seconds in range(5, 0, -1):
