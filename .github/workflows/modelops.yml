@@ -1,37 +1,71 @@
-name: FaceLab ModelOps CI/CD
+name: Modelops deploy test
+
+# Flujo basado en adsoftsito/modelops (presentacion "Intro Deep Learning"):
+# entrena el modelo en GitHub, lo copia a tensorflow/serving con docker cp,
+# arma la imagen con docker commit y la sube a Docker Hub.
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-and-push:
+
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
-      - name: Verify exported SavedModel
-        run: ls -la faces-model/1/saved_model.pb faces-model/1/variables
+    - name: hello-world
+      run: echo "hello world workflows …"
 
-      - name: Docker Hub Login
-        env:
-          DOCKER_USER: ${{ secrets.DOCKER_USER }}
-          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-        run: |
-          echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+    - name: setup python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: pip
 
-      - name: Build and push FaceLab TensorFlow Serving image
-        env:
-          DOCKER_USER: ${{ secrets.DOCKER_USER }}
-          MODEL_NAME: ${{ secrets.MODEL_NAME || 'faces-model' }}
-        run: |
-          IMAGE_TAG="$DOCKER_USER/tensorflow-$MODEL_NAME:${{ github.sha }}"
-          IMAGE_LATEST="$DOCKER_USER/tensorflow-$MODEL_NAME:latest"
-          docker build -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
-          docker push "$IMAGE_TAG"
-          docker push "$IMAGE_LATEST"
+    - name: install requirements
+      run: |
+        sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
+        pip install -r requirements.txt
+
+    - name: execute model
+      run: python Entrenamiento.py
+
+    - name: show dir
+      run: ls -la ${{ secrets.MODEL_NAME }} ${{ secrets.MODEL_NAME }}/1
+
+    - name: docker login
+      env:
+        DOCKER_USER: ${{ secrets.DOCKER_USER }}
+        DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+      run: |
+        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+
+    - name: Download and run the Docker base image
+      run: docker run -d --name serving_base tensorflow/serving
+
+    - name: copy model to the Docker image
+      run: docker cp ${{ secrets.MODEL_NAME }} serving_base:/models/${{ secrets.MODEL_NAME }}
+
+    - name: Build the custom Docker image
+      run: |
+        docker commit --change "ENV MODEL_NAME ${{ secrets.MODEL_NAME }}" serving_base ${{ secrets.DOCKER_USER }}/tensorflow-${{ secrets.MODEL_NAME }}:${{ github.sha }}
+        docker tag ${{ secrets.DOCKER_USER }}/tensorflow-${{ secrets.MODEL_NAME }}:${{ github.sha }} ${{ secrets.DOCKER_USER }}/tensorflow-${{ secrets.MODEL_NAME }}:latest
+
+    - name: Docker Push
+      run: |
+        docker push ${{ secrets.DOCKER_USER }}/tensorflow-${{ secrets.MODEL_NAME }}:${{ github.sha }}
+        docker push ${{ secrets.DOCKER_USER }}/tensorflow-${{ secrets.MODEL_NAME }}:latest
+
+    # Extra del proyecto: la misma red entrenada arriba, mas la pagina web
+    # Flutter y el proxy con CORS, para Render (https://mifacelab.onrender.com).
+    - name: Build and push web image (Render)
+      run: |
+        docker build -t ${{ secrets.DOCKER_USER }}/mifacelab-web:${{ github.sha }} -t ${{ secrets.DOCKER_USER }}/mifacelab-web:latest .
+        docker push ${{ secrets.DOCKER_USER }}/mifacelab-web:${{ github.sha }}
+        docker push ${{ secrets.DOCKER_USER }}/mifacelab-web:latest
