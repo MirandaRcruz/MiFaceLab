@@ -32,7 +32,14 @@ def preparar(ruta):
 def main():
   # uso: python prueba.py <foto o carpeta con fotos>
   ruta = sys.argv[1] if len(sys.argv) > 1 else 'dataset-face-lab/Miranda/rostro_0.jpg'
+  if not os.path.exists(ruta):
+    print(f'No existe: {ruta}')
+    print('Crea la carpeta, pon ahi las fotos y vuelve a correr:  python prueba.py <carpeta o foto>')
+    sys.exit(1)
   fotos = listar(ruta, EXT_IMAGENES) if os.path.isdir(ruta) else [ruta]
+  if not fotos:
+    print(f'No hay fotos (.jpg, .jpeg, .png, .webp) en {ruta}')
+    sys.exit(1)
 
   for foto in fotos:
     img_array = preparar(foto)
