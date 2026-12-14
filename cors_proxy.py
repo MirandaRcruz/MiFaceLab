@@ -29,6 +29,10 @@ def crop_face(inst):
     if len(faces) == 0:
         return inst
     x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
+    # Si la cara ya ocupa casi toda la imagen (foto ya recortada, como las del
+    # dataset), no se vuelve a recortar: un segundo recorte la deforma.
+    if w >= 90:
+        return inst
     roi = cv2.resize(gray[y:y + h, x:x + w], (150, 150), interpolation=cv2.INTER_LINEAR)
     return (roi.astype(np.float32) / 255.0).reshape(150, 150, 1).tolist()
 
