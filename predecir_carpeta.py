@@ -24,7 +24,7 @@ import numpy as np
 
 from rostros import EXT_IMAGENES, leer_imagen, listar, recortar_rostro
 
-listaPersonas = ['Miranda', 'Alessandro', 'Marely', 'Mauricio', 'Roberto']
+listaPersonas = ['Alessandro', 'Marely', 'Mauricio', 'Miranda', 'Roberto']
 
 
 def predictor(url):

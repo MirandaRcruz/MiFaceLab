@@ -9,7 +9,7 @@ from rostros import leer_imagen, recortar_rostro
 #   sin URL usa el servidor local; para Render:
 #   python faces_client.py foto.jpg https://mifacelab.onrender.com/v1/models/faces-model:predict
 SERVER_URL = 'http://localhost:8501/v1/models/faces-model:predict'
-classes_labels = ['Miranda', 'Alessandro', 'Marely', 'Mauricio', 'Roberto']
+classes_labels = ['Alessandro', 'Marely', 'Mauricio', 'Miranda', 'Roberto']
 
 def main():
     img_path = sys.argv[1] if len(sys.argv) > 1 else 'dataset-face-lab/Miranda/rostro_0.jpg'

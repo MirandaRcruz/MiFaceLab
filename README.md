@@ -2,7 +2,7 @@
 
 Proyecto de reconocimiento facial con TensorFlow/Keras, TensorFlow Serving y Flutter.
 
-Clases (en este orden): Miranda, Alessandro, Marely, Mauricio, Roberto.
+Clases (en este orden, alfabetico como LabelEncoder): Alessandro, Marely, Mauricio, Miranda, Roberto.
 
 ## Entrenar modelo
 

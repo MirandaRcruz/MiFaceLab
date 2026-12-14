@@ -4,7 +4,7 @@ import tensorflow as tf
 
 modelo_entrenado = tf.keras.models.load_model('faces-model/1/')
 
-listaPersonas = ['Miranda', 'Alessandro', 'Marely', 'Mauricio', 'Roberto']
+listaPersonas = ['Alessandro', 'Marely', 'Mauricio', 'Miranda', 'Roberto']
 
 cap = cv2.VideoCapture(0)
 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')

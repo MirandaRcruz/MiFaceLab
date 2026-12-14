@@ -1,6 +1,6 @@
 # FaceLab desde la terminal
 
-Clases (en este orden): 0 Miranda, 1 Alessandro, 2 Marely, 3 Mauricio, 4 Roberto.
+Clases (orden alfabetico, como LabelEncoder): 0 Alessandro, 1 Marely, 2 Mauricio, 3 Miranda, 4 Roberto.
 
 Todos los comandos se corren desde la carpeta del proyecto:
 
@@ -23,7 +23,12 @@ docker rm -f serving_base
 docker run -d --name my_serving_base -p 8501:8501 mirandarcruz/tensorflow-faces-model:local
 curl http://localhost:8501/v1/models/faces-model      # debe decir "AVAILABLE"
 
-# 2) Poner las fotos descargadas en una carpeta y pasarle la ruta
+# 2) Probar con el cliente (como prueba.py de JazaeloG/IABunnies):
+#    una foto o una carpeta con las fotos descargadas
+python prueba.py dataset-face-lab/Miranda/rostro_0.jpg
+python prueba.py ~/Descargas/fotos
+
+# (alternativa con tabla y resumen)
 python predecir_carpeta.py ~/Descargas/fotos http://localhost:8501/v1/models/faces-model:predict
 ```
 
@@ -73,7 +78,7 @@ Si agregas una persona nueva, agregala tambien a `listaPersonas` en
 python Entrenamiento.py
 ```
 
-Entrena 15 epocas (unos 2 minutos) y guarda el modelo en `faces-model/1/`.
+Igual al Entrenamiento.py de JazaeloG/IABunnies: 10 epocas (unos 2 minutos) y guarda el modelo en `faces-model/1/`.
 Al final debe mostrar `val_accuracy` cercano a 0.99.
 
 ## 3. (Opcional, abre ventana) Probar en vivo con la camara
