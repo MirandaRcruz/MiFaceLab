@@ -85,19 +85,38 @@ class _FaceScreenState extends State<FaceScreen> {
     );
   }
 
+  /// Foto completa, bien orientada y reducida a 1024 px como maximo, en JPEG
+  /// base64. El servidor detecta y recorta la cara en esta resolucion, igual
+  /// que AlmacenarRostros.py al armar el dataset.
+  String? encodePhoto(Uint8List bytes) {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    var oriented = img.bakeOrientation(decoded);
+    final maxSide =
+        oriented.width > oriented.height ? oriented.width : oriented.height;
+    if (maxSide > 1024) {
+      oriented = oriented.width >= oriented.height
+          ? img.copyResize(oriented, width: 1024)
+          : img.copyResize(oriented, height: 1024);
+    }
+    return base64Encode(img.encodeJpg(oriented, quality: 90));
+  }
+
   Future<void> uploadImage() async {
     if (_imageBytes == null) return;
 
     setState(() => _loading = true);
 
     try {
-      final processedImage = processImage(_imageBytes!);
+      final photo = encodePhoto(_imageBytes!);
       final res = await http.post(
         Uri.parse(_urlController.text.trim()),
         headers: {'Content-Type': 'application/json;charset=UTF-8'},
-        body: jsonEncode({
-          'instances': [processedImage],
-        }),
+        body: jsonEncode(photo != null
+            ? {'image_b64': photo}
+            : {
+                'instances': [processImage(_imageBytes!)],
+              }),
       );
 
       if (res.statusCode == 200) {
@@ -139,7 +158,11 @@ class _FaceScreenState extends State<FaceScreen> {
         if (!mounted) return;
         setState(() => _loading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error HTTP ${res.statusCode}')),
+          SnackBar(
+            content: Text(res.statusCode == 422
+                ? 'No se detecto ninguna cara. Usa una foto de frente y con buena luz.'
+                : 'Error HTTP ${res.statusCode}'),
+          ),
         );
       }
     } catch (e) {

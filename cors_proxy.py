@@ -37,6 +37,30 @@ def crop_face(inst):
     return (roi.astype(np.float32) / 255.0).reshape(150, 150, 1).tolist()
 
 
+def face_from_jpeg(b64):
+    """Recibe la foto completa (JPEG en base64) y recorta la cara igual que
+    AlmacenarRostros.py: deteccion en la foto en buena resolucion, recorte,
+    150x150 y escala de grises. Devuelve None si no encuentra cara."""
+    import base64
+    data = np.frombuffer(base64.b64decode(b64), dtype=np.uint8)
+    frame = cv2.imdecode(data, cv2.IMREAD_COLOR)
+    if frame is None or face_cascade is None or face_cascade.empty():
+        return None
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    min_side = max(40, min(gray.shape) // 8)
+    faces = ()
+    for sf, mn in ((1.3, 5), (1.1, 4)):
+        faces = face_cascade.detectMultiScale(gray, scaleFactor=sf, minNeighbors=mn, minSize=(min_side, min_side))
+        if len(faces):
+            break
+    if len(faces) == 0:
+        return None
+    x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
+    rostro = cv2.resize(frame[y:y + h, x:x + w], (150, 150), interpolation=cv2.INTER_CUBIC)
+    rostro = cv2.cvtColor(rostro, cv2.COLOR_BGR2GRAY)
+    return (rostro.astype(np.float32) / 255.0).reshape(150, 150, 1).tolist()
+
+
 class ProxyHandler(BaseHTTPRequestHandler):
     target_base = 'http://127.0.0.1:8599'
     web_dir = '/app/web'
@@ -57,7 +81,18 @@ class ProxyHandler(BaseHTTPRequestHandler):
         if method == 'POST' and body and self.path.endswith(':predict'):
             try:
                 payload = json.loads(body.decode('utf-8'))
-                if 'instances' in payload:
+                if 'image_b64' in payload:
+                    inst = face_from_jpeg(payload['image_b64'])
+                    if inst is None:
+                        msg = json.dumps({'error': 'No se detecto ninguna cara en la foto'}).encode('utf-8')
+                        self.send_response(422)
+                        self._cors()
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(msg)
+                        return
+                    body = json.dumps({'instances': [inst]}).encode('utf-8')
+                elif 'instances' in payload:
                     payload['instances'] = [crop_face(i) for i in payload['instances']]
                     body = json.dumps(payload).encode('utf-8')
             except Exception:
