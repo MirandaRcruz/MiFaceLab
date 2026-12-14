@@ -8,6 +8,33 @@ Todos los comandos se corren desde la carpeta del proyecto:
 cd ~/Documentos/Proyecto-FaceLab/MiFaceLab
 ```
 
+## Demo rapida (solo terminal, sin ventanas)
+
+```bash
+cd ~/Documentos/Proyecto-FaceLab/MiFaceLab
+source .venv/bin/activate
+
+# 1) Subir el modelo entrenado a una imagen Docker local (TensorFlow Serving)
+docker stop mifacelab 2>/dev/null; docker rm -f serving_base my_serving_base 2>/dev/null
+docker run -d --name serving_base tensorflow/serving
+docker cp faces-model serving_base:/models/faces-model
+docker commit --change "ENV MODEL_NAME faces-model" serving_base mirandarcruz/tensorflow-faces-model:local
+docker rm -f serving_base
+docker run -d --name my_serving_base -p 8501:8501 mirandarcruz/tensorflow-faces-model:local
+curl http://localhost:8501/v1/models/faces-model      # debe decir "AVAILABLE"
+
+# 2) Poner las fotos descargadas en una carpeta y pasarle la ruta
+python predecir_carpeta.py ~/Descargas/fotos http://localhost:8501/v1/models/faces-model:predict
+```
+
+Armar el dataset de una persona desde una carpeta de fotos o videos
+(sin camara ni ventanas):
+
+```bash
+python preparar_dataset.py ~/Descargas/fotos_miranda Miranda
+python Entrenamiento.py
+```
+
 ## 0. Preparar el entorno (solo la primera vez)
 
 TensorFlow 2.13 necesita Python 3.11.
@@ -26,7 +53,7 @@ source .venv/bin/activate
 
 Despues de activarlo, `python` ya es el Python 3.11 del proyecto.
 
-## 1. Capturar 500 fotos de una persona con la camara
+## 1. (Opcional, abre ventana) Capturar 500 fotos con la camara
 
 ```bash
 python AlmacenarRostros.py Nombre
@@ -49,7 +76,7 @@ python Entrenamiento.py
 Entrena 15 epocas (unos 2 minutos) y guarda el modelo en `faces-model/1/`.
 Al final debe mostrar `val_accuracy` cercano a 0.99.
 
-## 3. Probar en vivo con la camara
+## 3. (Opcional, abre ventana) Probar en vivo con la camara
 
 ```bash
 python PruebaModelo.py
