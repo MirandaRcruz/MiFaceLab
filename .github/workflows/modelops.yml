@@ -1,0 +1,37 @@
+name: FaceLab ModelOps CI/CD
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify exported SavedModel
+        run: ls -la faces-model/1/saved_model.pb faces-model/1/variables
+
+      - name: Docker Hub Login
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+
+      - name: Build and push FaceLab TensorFlow Serving image
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          MODEL_NAME: ${{ secrets.MODEL_NAME || 'faces-model' }}
+        run: |
+          IMAGE_TAG="$DOCKER_USER/tensorflow-$MODEL_NAME:${{ github.sha }}"
+          IMAGE_LATEST="$DOCKER_USER/tensorflow-$MODEL_NAME:latest"
+          docker build -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+          docker push "$IMAGE_TAG"
+          docker push "$IMAGE_LATEST"
